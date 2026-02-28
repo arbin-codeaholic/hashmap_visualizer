@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HashMap Visualizer</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 100%;
+        width: 100%;
+        margin: 0 auto;
+        background: white;
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        max-height: 750px;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+      }
+
+      h1 {
+        color: #111827;
+        font-size: 20px;
+        margin-bottom: 4px;
+        text-align: center;
+      }
+
+      .subtitle {
+        color: #6b7280;
+        text-align: center;
+        margin-bottom: 12px;
+        font-size: 12px;
+      }
+
+      .controls-section {
+        background: #f8fafc;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 12px;
+        flex-shrink: 0;
+      }
+
+      .controls-section h3 {
+        margin-bottom: 8px;
+        color: #1f2937;
+        font-size: 13px;
+      }
+
+      .input-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      input[type="text"] {
+        padding: 8px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 12px;
+        font-family: "Segoe UI", sans-serif;
+      }
+
+      input[type="text"]:focus {
+        outline: none;
+        border-color: #6366f1;
+        box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
+      }
+
+      button {
+        padding: 8px 12px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 12px;
+        transition: all 0.3s ease;
+      }
+
+      .btn-insert {
+        background: #10b981;
+        color: white;
+      }
+
+      .btn-insert:hover {
+        background: #059669;
+      }
+
+      .btn-search {
+        background: #0ea5e9;
+        color: white;
+      }
+
+      .btn-search:hover {
+        background: #0284c7;
+      }
+
+      .btn-clear {
+        background: #ef4444;
+        color: white;
+        grid-column: 4;
+      }
+
+      .btn-clear:hover {
+        background: #dc2626;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-shrink: 0;
+      }
+
+      .stat-card {
+        border-radius: 8px;
+        padding: 8px;
+        text-align: center;
+      }
+
+      .stat-label {
+        font-size: 10px;
+        color: #6b7280;
+        margin-bottom: 2px;
+        font-weight: 600;
+      }
+
+      .stat-value {
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .stat-entries {
+        background: #eef2ff;
+        border: 1px solid #c7d2fe;
+        color: #6366f1;
+      }
+
+      .stat-collisions {
+        background: #ecfeff;
+        border: 1px solid #a5f3fc;
+        color: #0ea5e9;
+      }
+
+      .stat-loadfactor {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        color: #10b981;
+      }
+
+      .stat-buckets {
+        background: #fef3c7;
+        border: 1px solid #fde68a;
+        color: #f59e0b;
+      }
+
+      .main-content {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 12px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .visualization-section {
+        background: #f8fafc;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .visualization-title {
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: #111827;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+
+      .hash-table {
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        overflow-y: auto;
+        background: white;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .bucket-row {
+        padding: 6px 8px;
+        border-bottom: 1px solid #f0f0f0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+      }
+
+      .bucket-row:last-child {
+        border-bottom: none;
+      }
+
+      .bucket-row.collision {
+        background: #fef3c7;
+      }
+
+      .bucket-index {
+        min-width: 35px;
+        font-weight: 700;
+        color: #6b7280;
+        font-size: 11px;
+        flex-shrink: 0;
+      }
+
+      .bucket-content {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        flex: 1;
+      }
+
+      .entry {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: #e5e7eb;
+        padding: 3px 6px;
+        border-radius: 4px;
+        font-size: 10px;
+      }
+
+      .entry-key {
+        font-weight: 600;
+      }
+
+      .entry-value {
+        color: #374151;
+      }
+
+      .btn-delete {
+        background: #ef4444;
+        color: white;
+        border: none;
+        border-radius: 3px;
+        padding: 1px 3px;
+        cursor: pointer;
+        font-size: 10px;
+        margin-left: 2px;
+      }
+
+      .btn-delete:hover {
+        background: #dc2626;
+      }
+
+      .empty-message {
+        color: #9ca3af;
+        font-size: 11px;
+      }
+
+      .history-section {
+        background: #f8fafc;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        flex-shrink: 0;
+      }
+
+      .history-title {
+        font-weight: 700;
+        color: #111827;
+        font-size: 12px;
+      }
+
+      .history-log {
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        overflow-y: auto;
+        background: white;
+        padding: 8px;
+        font-size: 11px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .history-item {
+        padding: 3px 0;
+        border-bottom: 1px solid #f0f0f0;
+      }
+
+      .history-item:last-child {
+        border-bottom: none;
+      }
+
+      .history-collision {
+        color: #ef4444;
+        font-weight: 600;
+      }
+
+      .info-box {
+        background: #eef2ff;
+        border: 1px solid #c7d2fe;
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 11px;
+        line-height: 1.4;
+        margin-top: 10px;
+        flex-shrink: 0;
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>⚡ HashMap Visualizer</h1>
+      <p class="subtitle">
+        Watch keys get hashed to indices and observe collision handling in
+        real-time
+      </p>
+
+      <!-- Controls -->
+      <div class="controls-section">
+        <h3>Insert / Search Operations</h3>
+        <div class="input-group">
+          <input
+            type="text"
+            id="keyInput"
+            placeholder="Enter key (e.g., 'Alice')"
+          />
+          <input
+            type="text"
+            id="valueInput"
+            placeholder="Enter value (e.g., '90')"
+          />
+          <button class="btn-insert" onclick="insertEntry()">Insert</button>
+          <button class="btn-search" onclick="searchEntry()">Search</button>
+        </div>
+        <div class="input-group" style="grid-template-columns: 1fr 1fr 1fr 1fr">
+          <div></div>
+          <div></div>
+          <div></div>
+          <button class="btn-clear" onclick="clearAll()">Clear All</button>
+        </div>
+      </div>
+
+      <!-- Statistics -->
+      <div class="stats-grid">
+        <div class="stat-card stat-entries">
+          <div class="stat-label">Entries</div>
+          <div class="stat-value" id="statEntries">0</div>
+        </div>
+        <div class="stat-card stat-collisions">
+          <div class="stat-label">Collisions</div>
+          <div class="stat-value" id="statCollisions">0</div>
+        </div>
+        <div class="stat-card stat-loadfactor">
+          <div class="stat-label">Load Factor</div>
+          <div class="stat-value" id="statLoadFactor">0.00</div>
+        </div>
+        <div class="stat-card stat-buckets">
+          <div class="stat-label">Buckets</div>
+          <div class="stat-value" id="statBuckets">16</div>
+        </div>
+      </div>
+
+      <!-- Main Content (Two Column Layout) -->
+      <div class="main-content">
+        <!-- Hash Table Visualization -->
+        <div class="visualization-section">
+          <div class="visualization-title">
+            Hash Table (Array of Buckets with Chaining)
+          </div>
+          <div class="hash-table" id="hashTable"></div>
+        </div>
+
+        <!-- History -->
+        <div class="history-section">
+          <div class="history-header">
+            <div class="history-title">Operation History</div>
+          </div>
+          <div class="history-log" id="historyLog">
+            <span class="empty-message"
+              >No operations yet. Insert or search a value!</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- Info -->
+      <div class="info-box">
+        <strong>💡 How to use:</strong> Type a key and value, then click
+        "Insert". Watch as the key gets hashed to an index. If another entry
+        exists at that index, you will see a collision and entries will be
+        chained together. Try inserting "Alice", "Eve", and "Anna" to see
+        collisions in action!
+      </div>
+    </div>
+
+    <script>
+      const ARRAY_SIZE = 16;
+      let hashMap = Array(ARRAY_SIZE)
+        .fill(null)
+        .map(() => []);
+      let stats = { entries: 0, collisions: 0 };
+      let history = [];
+
+      function simpleHash(key) {
+        let hash = 0;
+        for (let i = 0; i < key.length; i++) {
+          hash += key.charCodeAt(i);
+        }
+        return hash % ARRAY_SIZE;
+      }
+
+      function insertEntry() {
+        const key = document.getElementById("keyInput").value.trim();
+        const value = document.getElementById("valueInput").value.trim();
+
+        if (!key || !value) {
+          alert("Please enter both key and value");
+          return;
+        }
+
+        const index = simpleHash(key);
+        const existingIndex = hashMap[index].findIndex(
+          (pair) => pair.key === key,
+        );
+
+        if (existingIndex !== -1) {
+          hashMap[index][existingIndex].value = value;
+          addHistory(`Updated: "${key}" → "${value}" at index ${index}`);
+        } else {
+          const isCollision = hashMap[index].length > 0;
+          hashMap[index].push({ key, value });
+
+          if (!isCollision) {
+            stats.entries++;
+          } else {
+            stats.collisions++;
+          }
+
+          const collisionMsg = isCollision ? " (COLLISION!)" : "";
+          addHistory(
+            `Inserted: "${key}" → "${value}" at index ${index}${collisionMsg}`,
+            isCollision,
+          );
+        }
+
+        renderHashTable();
+        document.getElementById("keyInput").value = "";
+        document.getElementById("valueInput").value = "";
+      }
+
+      function searchEntry() {
+        const key = document.getElementById("keyInput").value.trim();
+
+        if (!key) {
+          alert("Please enter a key to search");
+          return;
+        }
+
+        const index = simpleHash(key);
+        const pair = hashMap[index].find((p) => p.key === key);
+
+        if (pair) {
+          alert(`✓ Found: "${key}" → "${pair.value}" at index ${index}`);
+          addHistory(`Searched: "${key}" - FOUND at index ${index}`);
+        } else {
+          alert(`✗ Not found: "${key}"`);
+          addHistory(`Searched: "${key}" - NOT FOUND`);
+        }
+
+        renderHashTable();
+      }
+
+      function removeEntry(index, key) {
+        hashMap[index] = hashMap[index].filter((pair) => pair.key !== key);
+        stats.entries--;
+        addHistory(`Removed: "${key}" from index ${index}`);
+        renderHashTable();
+      }
+
+      function renderHashTable() {
+        const table = document.getElementById("hashTable");
+        table.innerHTML = "";
+
+        hashMap.forEach((bucket, index) => {
+          const row = document.createElement("div");
+          row.className = `bucket-row ${bucket.length > 1 ? "collision" : ""}`;
+
+          const indexDiv = document.createElement("div");
+          indexDiv.className = "bucket-index";
+          indexDiv.textContent = `[${index}]`;
+
+          const contentDiv = document.createElement("div");
+          contentDiv.className = "bucket-content";
+
+          if (bucket.length === 0) {
+            contentDiv.innerHTML = '<span class="empty-message">empty</span>';
+          } else {
+            bucket.forEach((pair, pairIndex) => {
+              const entryDiv = document.createElement("div");
+              entryDiv.className = "entry";
+
+              const keySpan = document.createElement("span");
+              keySpan.className = "entry-key";
+              keySpan.textContent = `"${pair.key}"`;
+
+              const valueSpan = document.createElement("span");
+              valueSpan.className = "entry-value";
+              valueSpan.textContent = `"${pair.value}"`;
+
+              const deleteBtn = document.createElement("button");
+              deleteBtn.className = "btn-delete";
+              deleteBtn.textContent = "✕";
+              deleteBtn.onclick = () => removeEntry(index, pair.key);
+
+              entryDiv.appendChild(keySpan);
+              entryDiv.appendChild(document.createTextNode(" : "));
+              entryDiv.appendChild(valueSpan);
+              entryDiv.appendChild(deleteBtn);
+
+              contentDiv.appendChild(entryDiv);
+            });
+          }
+
+          row.appendChild(indexDiv);
+          row.appendChild(contentDiv);
+          table.appendChild(row);
+        });
+
+        updateStats();
+      }
+
+      function updateStats() {
+        document.getElementById("statEntries").textContent = stats.entries;
+        document.getElementById("statCollisions").textContent =
+          stats.collisions;
+        document.getElementById("statLoadFactor").textContent = (
+          stats.entries / ARRAY_SIZE
+        ).toFixed(2);
+      }
+
+      function addHistory(message, isCollision = false) {
+        history.push({ message, isCollision });
+        const historyLog = document.getElementById("historyLog");
+
+        if (history.length === 1) {
+          historyLog.innerHTML = "";
+        }
+
+        const item = document.createElement("div");
+        item.className = `history-item ${isCollision ? "history-collision" : ""}`;
+        item.textContent = `${history.length}. ${message}`;
+
+        historyLog.appendChild(item);
+        historyLog.scrollTop = historyLog.scrollHeight;
+      }
+
+      function clearAll() {
+        if (confirm("Are you sure you want to clear everything?")) {
+          hashMap = Array(ARRAY_SIZE)
+            .fill(null)
+            .map(() => []);
+          stats = { entries: 0, collisions: 0 };
+          history = [];
+          document.getElementById("historyLog").innerHTML =
+            '<span class="empty-message">No operations yet. Insert or search a value!</span>';
+          renderHashTable();
+        }
+      }
+
+      // Initialize
+      renderHashTable();
+    </script>
+  </body>
+</html>
